@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYNOVA Pharmacy</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7f2;
+    color: #26352a;
+}
+
+header {
+    background: #174d35;
+    color: white;
+    padding: 22px;
+    border-bottom: 4px solid #d4ae55;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 27px;
+    letter-spacing: 2px;
+}
+
+header p {
+    margin-bottom: 0;
+    color: #e5d5a5;
+}
+
+.container {
+    padding: 18px;
+}
+
+.welcome {
+    margin-bottom: 20px;
+}
+
+.welcome h2 {
+    color: #174d35;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.card {
+    background: white;
+    padding: 18px 12px;
+    border-radius: 12px;
+    border-left: 5px solid #c7a34b;
+    box-shadow: 0 2px 8px #00000012;
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #666;
+    margin: 0 0 12px;
+}
+
+.card h2 {
+    margin: 0;
+    color: #174d35;
+    font-size: 23px;
+}
+
+.section {
+    margin-top: 25px;
+}
+
+.section h3 {
+    color: #174d35;
+    border-bottom: 2px solid #d4ae55;
+    padding-bottom: 10px;
+}
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.menu button {
+    background: white;
+    border: 1px solid #e3d4a9;
+    border-radius: 10px;
+    padding: 17px 8px;
+    font-size: 15px;
+    color: #174d35;
+    font-weight: bold;
+}
+
+.menu button:active {
+    background: #e7f0e8;
+}
+
+.alert {
+    background: #fff6df;
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 5px solid #d4ae55;
+    margin-top: 15px;
+}
+
+footer {
+    background: #174d35;
+    color: white;
+    text-align: center;
+    padding: 18px;
+    margin-top: 30px;
+    font-size: 13px;
+}
+
+@media (min-width: 700px) {
+    .container {
+        max-width: 1000px;
+        margin: auto;
+    }
+    .cards {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    .menu {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AYNOVA</h1>
+    <p>PHARMACY MANAGEMENT SYSTEM</p>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2>Welcome to AYNOVA!</h2>
+        <p>Your Pharmacy Business Dashboard</p>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Today's Sales</h3>
+            <h2>₹ 0.00</h2>
+        </div>
+
+        <div class="card">
+            <h3>Today's Profit</h3>
+            <h2>₹ 0.00</h2>
+        </div>
+
+        <div class="card">
+            <h3>Total Medicines</h3>
+            <h2>0</h2>
+        </div>
+
+        <div class="card">
+            <h3>Low Stock</h3>
+            <h2>0</h2>
+        </div>
+
+    </div>
+
+    <div class="section">
+        <h3>Pharmacy Management</h3>
+
+        <div class="menu">
+            <button>💊 Medicines</button>
+            <button>📦 Stock Management</button>
+            <button>🛒 Purchase</button>
+            <button>🧾 Sales & Billing</button>
+            <button>👥 Customers</button>
+            <button>🏭 Suppliers</button>
+            <button>📊 Reports</button>
+            <button>💰 Expenses</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Important Alerts</h3>
+
+        <div class="alert">
+            ⚠️ Low Stock Alert: No data available yet.
+        </div>
+
+        <div class="alert">
+            📅 Expiry Alert: No data available yet.
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    AYNOVA Pharmacy Management System<br>
+    Powered by AYNOVA Health Care
+</footer>
+
+</body>
+</html>
+o
+

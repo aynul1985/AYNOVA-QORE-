@@ -1,0 +1,29 @@
+AYNOVA ERP — Android Home Screen App Setup
+===========================================
+
+এই প্যাকেজে AYNOVA ERP-এর PWA ফাইল আগে থেকেই যুক্ত আছে:
+- manifest.webmanifest (App name: AYNOVA ERP)
+- sw.js (service worker)
+- 192x192 এবং 512x512 app icon
+- Flask app-এর manifest, service worker ও offline route
+
+TERMUX-এ চালু করার নিয়ম
+-----------------------
+1. ZIP Extract করে aynova ফোল্ডারটি Termux-এ রাখুন।
+2. Termux-এ ওই aynova ফোল্ডারে যান।
+3. একবার চালান: chmod +x START_AYNOVA_ERP.sh
+4. চালান: ./START_AYNOVA_ERP.sh
+5. Termux-এ সার্ভার চালু থাকবে।
+6. একই ফোনের Chrome-এ খুলুন: http://127.0.0.1:5000
+7. প্রথমবার হলে Admin account তৈরি করুন (/setup পেজ)।
+8. Chrome-এর ⋮ মেনু > Install app অথবা Add to Home screen নির্বাচন করুন।
+9. নাম AYNOVA ERP দিয়ে Install করুন। এরপর Home Screen-এর আইকনে চাপলে ERP খুলবে।
+
+গুরুত্বপূর্ণ
+-----------
+- এটি Android PWA (Home Screen installable web app), native APK নয়।
+- ফোনের localhost-এ Chrome দিয়ে চালালে PWA install কাজ করার কথা; Chrome-এর মেনুতে Install option না এলে Chrome update করে পেজ reload করুন।
+- ERP চালাতে Termux-এর Python server চালু থাকতে হবে। Termux বন্ধ/Force stop করলে app-এর পেজ খুলবে না।
+- Service worker শুধু offline fallback shell দেয়; Billing, stock বা database সম্পূর্ণ offline-এ কাজ করবে—এমন নিশ্চয়তা নেই।
+- আসল pharmacy data দেওয়ার আগে database backup রাখুন এবং test copy-তে পরীক্ষা করুন।
+- এই প্যাকেজে server code/feature নতুন করে বদলানো হয়নি; PWA install-এর নির্দেশিকা ও Termux launcher যোগ করা হয়েছে।

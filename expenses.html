@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AYNOVA QORE - Expenses</title>
+<style>body{font-family:Arial,sans-serif;margin:16px;background:#f5f7f5;color:#233} .wrap{max-width:1100px;margin:auto}.card{background:white;padding:16px;margin:12px 0;border-radius:10px;box-shadow:0 1px 5px #ccd}input,select,textarea,button{padding:10px;margin:5px 0;max-width:100%;box-sizing:border-box}input,select,textarea{border:1px solid #bbb;border-radius:5px}button{background:#26734d;color:white;border:0;border-radius:5px}table{width:100%;border-collapse:collapse;background:white}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.scroll{overflow:auto}.muted{color:#667}</style></head>
+<body><div class="wrap"><p><a href="/">← Dashboard</a> | <a href="/sales">Sales</a></p><h2>Expense Management</h2>
+{% if saved %}<p><b>Saved successfully:</b> {{ saved }}</p>{% endif %}
+<div class="card"><h3>Record New Expense</h3><form method="post" class="grid">
+<label>Date<br><input type="date" name="expense_date" required></label>
+<label>Category<br><select name="category" required>{% for x in categories %}<option>{{x}}</option>{% endfor %}</select></label>
+<label>Description<br><input name="description" maxlength="180" required></label>
+<label>Amount (₹)<br><input type="number" name="amount" min="0.01" step="0.01" required></label>
+<label>Payment Mode<br><select name="payment_mode">{% for x in modes %}<option>{{x}}</option>{% endfor %}</select></label>
+<label>Reference / Transaction ID<br><input name="reference" maxlength="100"></label>
+<label>Notes<br><input name="notes" maxlength="250"></label>
+<div><br><button type="submit">Save Expense</button></div></form></div>
+<div class="card"><h3>Expense Summary</h3><b>Total: ₹{{ '%.2f'|format(total) }}</b> &nbsp; <span class="muted">{{count}} records</span>
+<form method="get" class="grid"><label>From<br><input type="date" name="start" value="{{start}}"></label><label>To<br><input type="date" name="end" value="{{end}}"></label><label>Category<br><select name="category"><option value="">All</option>{% for x in categories %}<option value="{{x}}" {% if category_filter==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select></label><div><br><button>Filter</button> <a href="/expenses">Clear</a></div></form></div>
+<div class="card"><h3>Expense History</h3><div class="scroll"><table><thead><tr><th>Expense No.</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Mode</th><th>Reference</th><th>Action</th></tr></thead><tbody>
+{% for e in expenses %}<tr><td>{{e[1]}}</td><td>{{e[2]}}</td><td>{{e[3]}}</td><td>{{e[4]}}</td><td>₹{{'%.2f'|format(e[5])}}</td><td>{{e[6]}}</td><td>{{e[7]}}</td><td><form method="post" action="/expenses/{{e[0]}}/void" onsubmit="return confirm('Void this expense record?')"><button type="submit">Void</button></form></td></tr>{% else %}<tr><td colspan="8">No expenses found.</td></tr>{% endfor %}</tbody></table></div><p class="muted">Voided entries are excluded from totals and retained in the database for audit.</p></div></div></body></html>

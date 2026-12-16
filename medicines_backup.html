@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AYNOVA - Medicines</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f7f2;
+    margin: 0;
+    padding: 15px;
+    color: #174d35;
+}
+
+header {
+    background: #174d35;
+    color: white;
+    padding: 20px;
+    border-bottom: 4px solid #d4ae55;
+    border-radius: 10px;
+}
+
+h2 {
+    color: #174d35;
+}
+
+form, .medicine-card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 15px;
+    box-shadow: 0 3px 10px #ddd;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+input {
+    width: 95%;
+    padding: 12px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+button {
+    background: #174d35;
+    color: white;
+    padding: 13px;
+    border: none;
+    border-radius: 7px;
+    width: 100%;
+    margin-top: 20px;
+    font-size: 16px;
+}
+
+a {
+    color: #174d35;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    background: white;
+    margin-top: 15px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AYNOVA</h1>
+    <h3>MEDICINE MANAGEMENT</h3>
+</header>
+
+<h2>💊 Add New Medicine</h2>
+
+<form action="/medicines/add" method="POST">
+
+<label>Medicine Name *</label>
+<input type="text" name="name" required>
+
+<label>Generic Name</label>
+<input type="text" name="generic_name">
+
+<label>Company Name</label>
+<input type="text" name="company">
+
+<label>Batch Number</label>
+<input type="text" name="batch_no">
+
+<label>Purchase Price</label>
+<input type="number" step="0.01" name="purchase_price">
+
+<label>MRP</label>
+<input type="number" step="0.01" name="mrp">
+
+<label>Quantity</label>
+<input type="number" name="quantity" min="0" value="0">
+
+<label>Expiry Date</label>
+<input type="date" name="expiry_date">
+
+<label>Rack Number</label>
+<input type="text" name="rack_no">
+
+<button type="submit">SAVE MEDICINE</button>
+
+</form>
+
+<h2>📦 Medicine Inventory</h2>
+
+<div class="medicine-card">
+    <p>Medicine records will appear here.</p>
+    <p>Inventory management is under development.</p>
+</div>
+
+<br>
+<a href="/">⬅ Back to Dashboard</a>
+
+<footer>
+    <p>AYNOVA Pharmacy Management System</p>
+    <p>Powered by AYNOVA Health Care</p>
+</footer>
+
+</body>
+</html>
+

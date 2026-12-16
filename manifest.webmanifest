@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "AYNOVA ERP",
+  "short_name": "AYNOVA ERP",
+  "description": "AYNOVA Pharmacy Management System",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7f2",
+  "theme_color": "#174d35",
+  "icons": [
+    {"src": "/static/icons/aynova-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/aynova-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
