@@ -1,0 +1,21 @@
+AYNOVA QORE - Stage 1 SQL Upload Pack
+
+GitHub repository: aynul1985/AYNOVA-QORE-
+Branch: main
+
+Upload these two folders/files without changing their names:
+- database/001_pan_india_core.sql
+- tests/runtime_smoke_test.sql
+
+GitHub mobile steps:
+1. Open repository Code tab.
+2. Use Add file -> Upload files.
+3. Select the two folders/files from this ZIP after extracting it.
+4. Commit directly to main.
+5. Open Actions and inspect the newest "AYNOVA QORE - PostgreSQL Test" run.
+
+Expected workflow order:
+- database/001_pan_india_core.sql runs first (schema migration).
+- tests/runtime_smoke_test.sql runs second (RLS tenant-isolation test).
+
+Important: Uploading these files does not itself prove tests pass. Only a green GitHub Actions run confirms the tests in that workflow passed. Review failures before declaring Stage 1 complete.
