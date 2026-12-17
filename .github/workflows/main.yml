@@ -1,0 +1,76 @@
+name: AYNOVA QORE - PostgreSQL Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  database-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aynova
+          POSTGRES_PASSWORD: aynova_test_password
+          POSTGRES_DB: aynova_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aynova -d aynova_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL Client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Check PostgreSQL Connection
+        env:
+          PGPASSWORD: aynova_test_password
+        run: |
+          pg_isready -h localhost -p 5432 -U aynova
+          psql -h localhost -U aynova -d aynova_test \
+            -c "SELECT version();"
+
+      - name: Run Database SQL Files
+        env:
+          PGPASSWORD: aynova_test_password
+        run: |
+          find . -type f -name "*.sql" \
+            ! -path "./.git/*" | sort > sql_files.txt
+
+          if [ ! -s sql_files.txt ]; then
+            echo "FAIL: No SQL files found."
+            exit 1
+          fi
+
+          while IFS= read -r file; do
+            echo "Testing: $file"
+            psql -v ON_ERROR_STOP=1 \
+              -h localhost -U aynova \
+              -d aynova_test -f "$file"
+          done < sql_files.txt
+
+      - name: Verify Database Integrity
+        env:
+          PGPASSWORD: aynova_test_password
+        run: |
+          psql -h localhost -U aynova \
+            -d aynova_test \
+            -c "SELECT current_database();"
+
+          psql -h localhost -U aynova \
+            -d aynova_test \
+            -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';"
+
+      - name: Test Result
+        run: echo "PostgreSQL migration test completed."
