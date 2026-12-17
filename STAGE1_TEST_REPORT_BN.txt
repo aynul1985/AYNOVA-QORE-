@@ -1,0 +1,30 @@
+AYNOVA QORE — STAGE 1 DATABASE FOUNDATION TEST REPORT
+তারিখ: 17-12-2026
+
+ফলাফল: STATIC VALIDATION 18/18 PASS
+
+পরীক্ষিত বিষয়:
+1. BEGIN/COMMIT transaction wrapper — PASS
+2. Destructive DROP statement নেই — PASS
+3. 24টি core table declaration — PASS
+4. RLS তালিকার সব table schema-তে আছে — PASS
+5. RLS target প্রতিটি table-এ tenant_id আছে — PASS
+6. medicine_batches tenant-scoped composite key — PASS
+7. purchase_invoices tenant-scoped composite key — PASS
+8. sales_invoices tenant-scoped composite key — PASS
+9. suppliers tenant-scoped composite key — PASS
+10. customers tenant-scoped composite key — PASS
+11. gst_registrations tenant-scoped composite key — PASS
+12. outlets tenant-scoped composite key — PASS
+13. business_entities tenant-scoped composite key — PASS
+14. Tenant context দিয়ে RLS policy — PASS (static inspection)
+15. Effective-dated tax reference — PASS
+16. Invoice tax snapshot columns — PASS
+17. India state/UT master seed — PASS (36+ entries)
+18. GST rate hard-code না করা — PASS
+
+গুরুত্বপূর্ণ সীমা:
+- এই পরিবেশে PostgreSQL server/client নেই; SQL database-এ execute করা যায়নি।
+- তাই PostgreSQL runtime, constraint application, RLS enforcement, concurrent transactions এবং rollback test এখনো NOT RUN.
+- এটি Stage 1-এর static schema validation; production approval নয়।
+- Stage 2 শুরু হবে না যতক্ষণ PostgreSQL runtime validation সম্পন্ন না হয়।
