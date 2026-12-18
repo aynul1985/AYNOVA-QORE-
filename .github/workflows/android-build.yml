@@ -4,50 +4,43 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'android-app/**'
-      - 'AYNOVA_QORE_ANDROID_SOURCE.zip'
-      - '.github/workflows/android-build.yml'
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract Android source bundle if present
+      - name: Extract Android Source
         run: |
-          if [ -f AYNOVA_QORE_ANDROID_SOURCE.zip ]; then
-            unzip -o AYNOVA_QORE_ANDROID_SOURCE.zip
-          fi
+          unzip -o AYNOVA_QORE_ANDROID_SOURCE.zip
           test -f android-app/app/src/main/java/in/aynova/qore/MainActivity.java
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: |
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
+      - name: Build APK
         working-directory: android-app
         run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYNOVA-QORE-Android-APK
+          name: AYNOVA-QORE-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
