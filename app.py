@@ -845,8 +845,11 @@ def sales_detail(sale_id):
     db=get_db(); c=db.cursor()
     c.execute('SELECT id,sale_no,sale_date,customer_name,customer_phone,subtotal,discount,grand_total,paid,payment_mode,status,gst_total FROM sales WHERE id=?',(sale_id,)); sale=c.fetchone()
     if not sale: db.close(); return 'Sales invoice not found.',404
-    c.execute('SELECT medicine_name,batch_no,expiry_date,quantity,sale_rate,line_total,free_quantity,hsn_code,gst_rate,sgst_amount,cgst_amount,mrp FROM sale_items WHERE sale_id=? ORDER BY id',(sale_id,)); items=c.fetchall(); db.close()
-    return render_template('sales_detail.html',sale=sale,items=items)
+    c.execute('SELECT medicine_name,batch_no,expiry_date,quantity,sale_rate,line_total,free_quantity,hsn_code,gst_rate,sgst_amount,cgst_amount,mrp FROM sale_items WHERE sale_id=? ORDER BY id',(sale_id,)); items=c.fetchall()
+    c.execute('SELECT business_name,gstin,state_name,registration_type FROM gst_settings WHERE id=1')
+    gst_settings=c.fetchone()
+    db.close()
+    return render_template('sales_detail.html',sale=sale,items=items,gst_settings=gst_settings)
 
 
 # ---------------- V18: SALES RETURN & REFUND ----------------
