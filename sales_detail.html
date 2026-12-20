@@ -1,1 +1,74 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{sale[1]}} | AYNOVA</title><style>*{box-sizing:border-box}body{font-family:Arial;color:#222;margin:16px;background:#f3f5f2}.bill{max-width:1000px;margin:auto;background:white;border:1px solid #b8c6bb;padding:22px}.brand{text-align:center;color:#19513b}.brand h1{margin:4px}.meta{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #999;border-bottom:1px solid #999;padding:8px 0}table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}td,th{padding:8px 5px;border:1px solid #bfc9c1;text-align:center}th{background:#e8efe9;color:#183d2e}.right{text-align:right}.totals{width:340px;margin:15px 0 0 auto}.totals p{display:flex;justify-content:space-between;margin:7px 0}.grand{font-size:20px;font-weight:bold;border-top:2px solid #19513b;padding-top:8px}.btn{display:inline-block;padding:10px 14px;background:#19513b;color:white;text-decoration:none;border-radius:6px;margin:5px}@media print{body{margin:0;background:white}.bill{border:0}.noprint{display:none}}@media(max-width:650px){.bill{padding:8px;overflow:auto}.meta{display:block}table{font-size:10px}td,th{padding:5px 2px}}</style></head><body><div class="bill"><div class="brand"><h1>AYNOVA PHARMACY</h1><p>GST / TAX INVOICE</p></div><div class="meta"><div><b>Invoice:</b> {{sale[1]}}<br><b>Date:</b> {{sale[2]}}</div><div><b>Customer:</b> {{sale[3]}}<br><b>Phone:</b> {{sale[4] or '—'}}</div></div><table><thead><tr><th>Sl.</th><th>Product</th><th>Batch</th><th>Expiry</th><th>HSN</th><th>Qty</th><th>Free</th><th>MRP</th><th>Rate</th><th>Disc.</th><th>GST %</th><th>SGST</th><th>CGST</th><th>Net Amount</th></tr></thead><tbody>{% for i in items %}<tr><td>{{loop.index}}</td><td>{{i[0]}}</td><td>{{i[1] or '—'}}</td><td>{{i[2] or '—'}}</td><td>{{i[7] or '—'}}</td><td>{{i[3]}}</td><td>{{i[6]}}</td><td>₹ {{'%.2f'|format(i[11])}}</td><td>₹ {{'%.2f'|format(i[4])}}</td><td>—</td><td>{{'%.2f'|format(i[8])}}%</td><td>₹ {{'%.2f'|format(i[9])}}</td><td>₹ {{'%.2f'|format(i[10])}}</td><td>₹ {{'%.2f'|format(i[5]+i[9]+i[10])}}</td></tr>{% endfor %}</tbody></table><div class="totals"><p><span>Subtotal</span><b>₹ {{'%.2f'|format(sale[5])}}</b></p><p><span>Discount</span><b>₹ {{'%.2f'|format(sale[6])}}</b></p><p><span>SGST Payable</span><b>₹ {{'%.2f'|format((sale[11] or 0)/2)}}</b></p><p><span>CGST Payable</span><b>₹ {{'%.2f'|format((sale[11] or 0)/2)}}</b></p><p class="grand"><span>Grand Total</span><b>₹ {{'%.2f'|format(sale[7])}}</b></p><p><span>Paid</span><b>₹ {{'%.2f'|format(sale[8])}}</b></p><p><span>Due</span><b>₹ {{'%.2f'|format(sale[7]-sale[8])}}</b></p><p><span>Payment Mode</span><b>{{sale[9]}}</b></p></div><p class="brand">Thank you for choosing AYNOVA!</p><p style="font-size:11px">Goods once sold will not be taken back or exchanged, subject to applicable law.</p></div><div class="noprint" style="text-align:center"><button class="btn" onclick="window.print()">Print Invoice</button> <a class="btn" href="/sales/{{sale[0]}}/return">Process Return</a> <a class="btn" href="/sales/{{sale[0]}}/returns">Return History</a> <a class="btn" href="/sales/new">New Bill</a> <a class="btn" href="/sales">Sales History</a></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tax Invoice {{ sale[1] }} | AYNOVA ERP</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17231d;background:#eef2ef;margin:16px;font-size:13px}
+.invoice{max-width:1000px;margin:auto;background:#fff;border:1px solid #9eafa3;padding:22px}
+.top{display:flex;justify-content:space-between;gap:18px;border-bottom:2px solid #20583e;padding-bottom:12px}
+.brand h1{margin:0;color:#20583e;font-size:27px;letter-spacing:1px}.brand p{margin:4px 0}
+.badge{text-align:right;font-weight:bold;color:#20583e;font-size:19px}
+.section{border:1px solid #b8c6bd;padding:10px;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.muted{color:#52645a}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:11px}th,td{border:1px solid #aebbb2;padding:7px 4px;text-align:center}th{background:#e6eee8;color:#183e2c}.left{text-align:left}.num{text-align:right;white-space:nowrap}
+.summary{width:360px;max-width:100%;margin:12px 0 0 auto;border-collapse:collapse}.summary td{border:0;border-bottom:1px dotted #b9c5bd;padding:6px}.grand td{font-size:17px;font-weight:bold;border-top:2px solid #20583e;border-bottom:2px solid #20583e}
+.words{margin-top:12px;padding:9px;background:#f4f7f4;border:1px solid #c8d2cb}.foot{display:flex;justify-content:space-between;gap:20px;margin-top:28px}.sign{text-align:right;min-width:190px;padding-top:35px}
+.actions{text-align:center;margin:15px}.btn{border:0;border-radius:5px;background:#20583e;color:white;padding:10px 15px;margin:4px;text-decoration:none;cursor:pointer}
+@page{size:A4;margin:10mm}
+@media print{body{margin:0;background:#fff}.invoice{border:0;padding:0;max-width:none}.actions{display:none}.section{break-inside:avoid}}
+body.thermal{background:#fff;margin:0;font-size:10px}body.thermal .invoice{width:72mm;max-width:72mm;border:0;padding:2mm}body.thermal .top{display:block;text-align:center}body.thermal .badge{text-align:center;font-size:14px;margin-top:5px}body.thermal .grid,body.thermal .meta{display:block}body.thermal table{font-size:8px}body.thermal th,body.thermal td{padding:3px 1px}body.thermal .hide-thermal{display:none}body.thermal .summary{width:100%}body.thermal .foot{display:block}body.thermal .sign{text-align:center;padding-top:15px}
+@media(max-width:650px){body{margin:4px}.invoice{padding:8px}.top{display:block}.badge{text-align:left;margin-top:8px}.grid,.meta{grid-template-columns:1fr}table{font-size:9px}th,td{padding:4px 2px}}
+</style></head>
+<body>
+<div class="invoice">
+<header class="top">
+ <div class="brand">
+  <h1>{{ (gst_settings[0] if gst_settings and gst_settings[0] else 'AYNOVA PHARMACY')|upper }}</h1>
+  <p><b>Pharmacy & Healthcare</b></p>
+  <p class="muted">{{ gst_settings[2] if gst_settings and gst_settings[2] else 'Address: Update pharmacy address in business profile' }}</p>
+  <p><b>GSTIN:</b> {{ gst_settings[1] if gst_settings and gst_settings[1] else 'Not configured' }}</p>
+  <p><b>Registration:</b> {{ gst_settings[3] if gst_settings else 'Unregistered' }}</p>
+ </div>
+ <div class="badge">TAX INVOICE<br><small>Original for Recipient</small></div>
+</header>
+<div class="section grid">
+ <div><b>Invoice Details</b><br>Invoice No.: <b>{{ sale[1] }}</b><br>Invoice Date: {{ sale[2] }}<br>Place of Supply: {{ gst_settings[2] if gst_settings and gst_settings[2] else 'Not configured' }}</div>
+ <div><b>Bill To / Customer Details</b><br>Name: {{ sale[3] or 'Walk-in Customer' }}<br>Mobile: {{ sale[4] or '—' }}<br>Address: —<br>Customer GSTIN: —</div>
+</div>
+<table>
+<thead><tr><th>Sl.</th><th class="left">Description of Goods</th><th>HSN</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Free</th><th>MRP (₹)</th><th>Rate (₹)</th><th>Disc. (₹)</th><th>Taxable (₹)</th><th>GST %</th><th>CGST (₹)</th><th>SGST (₹)</th><th>Total (₹)</th></tr></thead>
+<tbody>
+{% for i in items %}
+{% set line_discount = (sale[6] * i[5] / sale[5]) if sale[5] else 0 %}
+{% set taxable = i[5] - line_discount %}
+<tr><td>{{ loop.index }}</td><td class="left">{{ i[0] }}</td><td>{{ i[7] or '—' }}</td><td>{{ i[1] or '—' }}</td><td>{{ i[2] or '—' }}</td><td>{{ i[3] }}</td><td>{{ i[6] }}</td><td class="num">{{ '%.2f'|format(i[11] or 0) }}</td><td class="num">{{ '%.2f'|format(i[4] or 0) }}</td><td class="num">{{ '%.2f'|format(line_discount) }}</td><td class="num">{{ '%.2f'|format(taxable) }}</td><td>{{ '%.2f'|format(i[8] or 0) }}%</td><td class="num">{{ '%.2f'|format(i[9] or 0) }}</td><td class="num">{{ '%.2f'|format(i[10] or 0) }}</td><td class="num">{{ '%.2f'|format(taxable+(i[9] or 0)+(i[10] or 0)) }}</td></tr>
+{% endfor %}
+</tbody></table>
+<div class="grid">
+ <div class="words"><b>Tax Summary</b><br>Taxable Value: ₹ {{ '%.2f'|format(sale[5]-sale[6]) }}<br>CGST: ₹ {{ '%.2f'|format((sale[11] or 0)/2) }}<br>SGST: ₹ {{ '%.2f'|format((sale[11] or 0)/2) }}<br><span class="muted">Current invoice tax split is CGST + SGST (intra-state).</span></div>
+ <table class="summary">
+ <tr><td>Subtotal</td><td class="num">₹ {{ '%.2f'|format(sale[5]) }}</td></tr>
+ <tr><td>Discount</td><td class="num">₹ {{ '%.2f'|format(sale[6]) }}</td></tr>
+ <tr><td>Taxable Value</td><td class="num">₹ {{ '%.2f'|format(sale[5]-sale[6]) }}</td></tr>
+ <tr><td>Total GST</td><td class="num">₹ {{ '%.2f'|format(sale[11] or 0) }}</td></tr>
+ <tr class="grand"><td>Grand Total</td><td class="num">₹ {{ '%.2f'|format(sale[7]) }}</td></tr>
+ <tr><td>Amount Paid</td><td class="num">₹ {{ '%.2f'|format(sale[8]) }}</td></tr>
+ <tr><td>Balance Due</td><td class="num">₹ {{ '%.2f'|format(sale[7]-sale[8]) }}</td></tr>
+ <tr><td>Payment Mode</td><td class="num">{{ sale[9] }}</td></tr>
+ </table>
+</div>
+<div class="words"><b>Amount in words:</b> ₹ {{ '%.2f'|format(sale[7]) }} (amount in words can be enabled in a later invoice enhancement).</div>
+<div class="foot"><div><b>Terms & Conditions</b><br>Goods once sold are subject to applicable return policy and law.<br>Computer-generated invoice.</div><div class="sign">For {{ (gst_settings[0] if gst_settings and gst_settings[0] else 'AYNOVA PHARMACY')|upper }}<br><br>Authorised Signatory</div></div>
+<p style="text-align:center;color:#20583e;font-weight:bold">Thank you for choosing AYNOVA!</p>
+</div>
+<div class="actions">
+<button class="btn" onclick="document.body.classList.remove('thermal');window.print()">Print A4 GST Invoice</button>
+<button class="btn" onclick="document.body.classList.add('thermal');window.print()">Print 3-inch Thermal Bill</button>
+<a class="btn" href="/sales/{{ sale[0] }}/return">Process Return</a>
+<a class="btn" href="/sales/{{ sale[0] }}/returns">Return History</a>
+<a class="btn" href="/sales/new">New Bill</a>
+<a class="btn" href="/sales">Sales History</a>
+</div>
+<script>window.onafterprint=()=>document.body.classList.remove('thermal');</script>
+</body></html>
