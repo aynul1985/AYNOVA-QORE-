@@ -6,6 +6,7 @@ import re
 import math
 import sqlite3
 from database import get_db, create_tables
+from purchase_compliance import migrate_purchase_compliance
 
 app = Flask(__name__)
 # Keep sessions valid across restarts on a local installation. Set AYNOVA_SECRET_KEY
@@ -37,6 +38,11 @@ app.secret_key = _load_secret_key()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=False)
 
 create_tables()
+_db = get_db()
+try:
+    migrate_purchase_compliance(_db)
+finally:
+    _db.close()
 
 def login_required(view):
     @wraps(view)
