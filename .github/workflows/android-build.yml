@@ -1,11 +1,10 @@
-name: AYNOVA QORE Android APK Build
+name: AYNOVA QORE Offline Android APK Build
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'AYNOVA_QORE_ANDROID_SOURCE.zip'
       - 'android-app/**'
       - '.github/workflows/android-build.yml'
 
@@ -18,57 +17,40 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Validate and extract Android source
-        shell: bash
+      - name: Validate native Android source
         run: |
           set -euo pipefail
-          test -s AYNOVA_QORE_ANDROID_SOURCE.zip
-          unzip -t AYNOVA_QORE_ANDROID_SOURCE.zip
-          unzip -o AYNOVA_QORE_ANDROID_SOURCE.zip
           test -f android-app/settings.gradle
           test -f android-app/build.gradle
           test -f android-app/app/build.gradle
           test -f android-app/app/src/main/AndroidManifest.xml
           test -f android-app/app/src/main/java/in/aynova/qore/MainActivity.java
-          echo "Android source files validated."
-          grep -nE 'WebView|loadUrl|https?://' android-app/app/src/main/java/in/aynova/qore/MainActivity.java || true
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Install Android SDK packages
-        shell: bash
         run: |
           set -euo pipefail
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
-          test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Build debug APK
+      - name: Build offline APK
         working-directory: android-app
         run: gradle --no-daemon clean assembleDebug
-
       - name: Verify APK output
         run: |
           test -s android-app/app/build/outputs/apk/debug/app-debug.apk
           ls -lh android-app/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload installable debug APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYNOVA-QORE-Android-APK
+          name: AYNOVA-ERP-Offline-Android-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-# Rebuild requested: produce a verified installable APK artifact.
