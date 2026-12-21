@@ -7,7 +7,7 @@ android {
         applicationId 'in.aynova.qore'
         minSdk 23
         targetSdk 28
-        versionCode 2
-        versionName '1.0.1-offline'
+        versionCode 100
+        versionName '1.1.0-offline'
     }
 }
