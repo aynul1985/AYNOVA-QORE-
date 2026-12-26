@@ -33,6 +33,23 @@ jobs:
           set -euo pipefail
           PY=android-app/app/src/main/python
           cp app.py database.py "$PY/"
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android-app/app/src/main/python/database.py")
+          s = p.read_text()
+          s = s.replace(
+              "DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'aynova.db')",
+              "DB_PATH = os.path.join(os.environ.get('AYNOVA_DATA_DIR', os.path.dirname(os.path.abspath(__file__))), 'aynova.db')"
+          )
+          p.write_text(s)
+          p = Path("android-app/app/src/main/python/app.py")
+          s = p.read_text()
+          s = s.replace(
+              "key_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.aynova_secret_key')",
+              "key_file = os.environ.get('AYNOVA_SECRET_KEY_FILE') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '.aynova_secret_key')"
+          )
+          p.write_text(s)
+          PY
           rm -rf "$PY/templates" "$PY/static"
           cp -R templates "$PY/templates"
           if [ -d static ]; then cp -R static "$PY/static"; fi
