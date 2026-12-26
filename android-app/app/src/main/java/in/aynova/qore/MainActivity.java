@@ -1,43 +1,125 @@
 package in.aynova.qore;
 
-import android.app.*;
+import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.print.PrintManager;
-import android.widget.*;
-import android.database.*;
-import android.database.sqlite.*;
-import java.util.*;
-import java.text.*;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 
 public class MainActivity extends Activity {
- DB db; LinearLayout root,body; final int green=Color.rgb(35,112,70);
- ArrayList<Cart> cart=new ArrayList<>(); String lastInvoiceHtml="";
- static class Cart {int id,qty;String name,batch,hsn;double rate,disc,gst;Cart(int i,String n,String b,String h,int q,double r,double d,double g){id=i;name=n;batch=b;hsn=h;qty=q;rate=r;disc=d;gst=g;}}
- public void onCreate(Bundle b){super.onCreate(b);db=new DB(this);home();}
- TextView label(String s,int z){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(Color.rgb(35,55,42));t.setPadding(5,8,5,8);return t;}
- EditText input(String h){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(h);e.setTextSize(15);return e;}
- Button btn(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setOnClickListener(v->r.run());return b;}
- void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(14,10,14,10);root.setBackgroundColor(Color.rgb(248,250,247));setContentView(root);TextView h=label(title,23);h.setGravity(Gravity.CENTER);h.setTextColor(green);h.setTypeface(null,1);root.addView(h);ScrollView sc=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));}
- void nav(){LinearLayout n=new LinearLayout(this);n.addView(btn("Home",this::home),new LinearLayout.LayoutParams(0,-2,1));n.addView(btn("Inventory",this::inventory),new LinearLayout.LayoutParams(0,-2,1));n.addView(btn("GST Billing",this::billing),new LinearLayout.LayoutParams(0,-2,1));n.addView(btn("Purchase",this::purchase),new LinearLayout.LayoutParams(0,-2,1));root.addView(n);}
- void home(){base("AYNOVA ERP");SQLiteDatabase d=db.getReadableDatabase();Cursor c=d.rawQuery("SELECT COUNT(*),COALESCE(SUM(qty),0) FROM stock",null);c.moveToFirst();body.addView(label("OFFLINE PHARMACY MANAGEMENT",14));body.addView(label("Medicine batches: "+c.getInt(0)+" | Units: "+c.getInt(1),18));c.close();body.addView(label("Expiry alert — next 90 days",18));Cursor x=d.rawQuery("SELECT name,batch,expiry,qty FROM stock WHERE expiry<>'' AND qty>0",null);int count=0;while(x.moveToNext()){try{long days=ChronoUnit.DAYS.between(YearMonth.now(),YearMonth.parse(x.getString(2),DateTimeFormatter.ofPattern("MM/uuuu")));if(days<=90){body.addView(label(x.getString(0)+" | "+x.getString(1)+" | "+x.getString(2)+" | "+x.getInt(3)+" units",14));count++;}}catch(Exception ignored){}}x.close();if(count==0)body.addView(label("No upcoming expiry alert.",14));nav();}
- double val(EditText e){String s=e.getText().toString().trim();return s.isEmpty()?0:Double.parseDouble(s);}
- void inventory(){base("Medicine Inventory");EditText name=input("Medicine name *"),generic=input("Generic name"),company=input("Company"),batch=input("Batch number *"),hsn=input("HSN code"),buy=input("Purchase price ₹"),mrp=input("MRP ₹"),gst=input("GST rate %"),qty=input("Quantity *"),exp=input("Expiry MM/YYYY"),rack=input("Rack no.");for(EditText e:new EditText[]{name,generic,company,batch,hsn,buy,mrp,gst,qty,exp,rack})body.addView(e);body.addView(btn("SAVE STOCK",()->{try{String nm=name.getText().toString().trim(),bt=batch.getText().toString().trim(),ex=exp.getText().toString().trim();if(nm.isEmpty()||bt.isEmpty()||qty.getText().toString().trim().isEmpty())throw new Exception("Medicine, Batch and Quantity are required.");if(!ex.isEmpty())YearMonth.parse(ex,DateTimeFormatter.ofPattern("MM/uuuu"));int q=Integer.parseInt(qty.getText().toString());if(q<0)throw new Exception("Quantity cannot be negative.");db.getWritableDatabase().execSQL("INSERT INTO stock(name,generic,company,batch,hsn,buy,mrp,gst,qty,expiry,rack) VALUES(?,?,?,?,?,?,?,?,?,?,?)",new Object[]{nm,generic.getText().toString(),company.getText().toString(),bt,hsn.getText().toString(),val(buy),val(mrp),val(gst),q,ex,rack.getText().toString()});Toast.makeText(this,"Stock saved offline.",Toast.LENGTH_LONG).show();inventory();}catch(Exception exx){msg(exx.getMessage());}}));body.addView(label("Saved batches",18));Cursor c=db.getReadableDatabase().rawQuery("SELECT name,batch,qty,mrp,gst,expiry FROM stock ORDER BY name",null);while(c.moveToNext())body.addView(label(c.getString(0)+" | "+c.getString(1)+" | Qty "+c.getInt(2)+" | MRP ₹"+c.getDouble(3)+" | GST "+c.getDouble(4)+"% | "+c.getString(5),14));c.close();nav();}
- void purchase(){base("Purchase Management");EditText supplier=input("Supplier / Distributor name *"),inv=input("Purchase invoice number"),name=input("Medicine name *"),generic=input("Generic name"),company=input("Company"),batch=input("Batch number *"),hsn=input("HSN code"),buy=input("Purchase price ₹"),mrp=input("MRP ₹"),gst=input("GST rate %"),qty=input("Received quantity *"),exp=input("Expiry MM/YYYY"),rack=input("Rack no.");for(EditText e:new EditText[]{supplier,inv,name,generic,company,batch,hsn,buy,mrp,gst,qty,exp,rack})body.addView(e);body.addView(btn("SAVE PURCHASE & UPDATE STOCK",()->{try{String sn=supplier.getText().toString().trim(),nm=name.getText().toString().trim(),bt=batch.getText().toString().trim(),ex=exp.getText().toString().trim();if(sn.isEmpty()||nm.isEmpty()||bt.isEmpty()||qty.getText().toString().trim().isEmpty())throw new Exception("Supplier, medicine, batch and quantity are required.");if(!ex.isEmpty())YearMonth.parse(ex,DateTimeFormatter.ofPattern("MM/uuuu"));int q=Integer.parseInt(qty.getText().toString());if(q<1)throw new Exception("Received quantity must be at least 1.");SQLiteDatabase d=db.getWritableDatabase();d.beginTransaction();try{Cursor c=d.rawQuery("SELECT id FROM stock WHERE name=? AND batch=?",new String[]{nm,bt});if(c.moveToFirst()){int id=c.getInt(0);d.execSQL("UPDATE stock SET qty=qty+?,buy=?,mrp=?,gst=?,company=?,generic=?,hsn=?,expiry=?,rack=? WHERE id=?",new Object[]{q,val(buy),val(mrp),val(gst),company.getText().toString(),generic.getText().toString(),hsn.getText().toString(),ex,rack.getText().toString(),id});}else{d.execSQL("INSERT INTO stock(name,generic,company,batch,hsn,buy,mrp,gst,qty,expiry,rack) VALUES(?,?,?,?,?,?,?,?,?,?,?)",new Object[]{nm,generic.getText().toString(),company.getText().toString(),bt,hsn.getText().toString(),val(buy),val(mrp),val(gst),q,ex,rack.getText().toString()});}c.close();d.execSQL("INSERT INTO purchases(supplier,invoice,medicine,batch,qty,buy,total,created) VALUES(?,?,?,?,?,?,?,?)",new Object[]{sn,inv.getText().toString(),nm,bt,q,val(buy),q*val(buy),new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(new Date())});d.setTransactionSuccessful();}finally{d.endTransaction();}Toast.makeText(this,"Purchase saved. Stock updated offline.",Toast.LENGTH_LONG).show();purchase();}catch(Exception exx){msg(exx.getMessage());}}));nav();}
- void billing(){base("GST TAX INVOICE");EditText shop=input("Pharmacy GSTIN"),address=input("Pharmacy address"),drug=input("Drug Licence No."),cust=input("Customer name"),phone=input("Customer mobile"),custgst=input("Customer GSTIN (optional)"),state=input("Supply: INTRA or INTER"),med=input("Medicine exact name"),batch=input("Batch no."),qty=input("Quantity"),discount=input("Discount %");for(EditText e:new EditText[]{shop,address,drug,cust,phone,custgst,state,med,batch,qty,discount})body.addView(e);
- body.addView(btn("ADD ITEM TO BILL",()->{try{SQLiteDatabase d=db.getReadableDatabase();Cursor c=d.rawQuery("SELECT id,qty,mrp,hsn,gst FROM stock WHERE name=? AND batch=? LIMIT 1",new String[]{med.getText().toString().trim(),batch.getText().toString().trim()});if(!c.moveToFirst())throw new Exception("Batch not found.");int id=c.getInt(0),available=c.getInt(1);double rate=c.getDouble(2),gst=c.getDouble(4);String h=c.getString(3);c.close();int q=Integer.parseInt(qty.getText().toString());if(q<1||q>available)throw new Exception("Check available stock.");cart.add(new Cart(id,med.getText().toString().trim(),batch.getText().toString().trim(),h,q,rate,val(discount),gst));Toast.makeText(this,"Added to invoice: "+cart.size()+" item(s)",Toast.LENGTH_SHORT).show();billing();}catch(Exception ex){msg(ex.getMessage());}}));
- body.addView(label("Invoice items: "+cart.size(),18));double total=0;for(Cart a:cart){double taxable=a.rate*a.qty*(1-a.disc/100);total+=taxable*(1+a.gst/100);body.addView(label(a.name+" | "+a.batch+" | "+a.qty+" x ₹"+a.rate+" | GST "+a.gst+"%",14));}
- body.addView(label(String.format(Locale.US,"Estimated total: ₹%.2f",total),17));
- body.addView(btn("SAVE GST INVOICE & PRINT",()->{try{if(cart.isEmpty())throw new Exception("Add at least one item.");String supply=state.getText().toString().trim().toUpperCase(Locale.ROOT);if(!supply.equals("INTRA")&&!supply.equals("INTER"))throw new Exception("Enter supply as INTRA or INTER.");SQLiteDatabase d=db.getWritableDatabase();d.beginTransaction();try{String inv="AYN-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date());double subtotal=0,discTotal=0,taxTotal=0,grand=0;StringBuilder rows=new StringBuilder();for(Cart a:cart){Cursor ck=d.rawQuery("SELECT qty FROM stock WHERE id=?",new String[]{""+a.id});if(!ck.moveToFirst()||ck.getInt(0)<a.qty){ck.close();throw new Exception("Stock changed; insufficient stock for "+a.name);}ck.close();double gross=a.rate*a.qty,dis=gross*a.disc/100,taxable=gross-dis,tax=taxable*a.gst/100,line=taxable+tax;subtotal+=gross;discTotal+=dis;taxTotal+=tax;grand+=line;d.execSQL("UPDATE stock SET qty=qty-? WHERE id=?",new Object[]{a.qty,a.id});d.execSQL("INSERT INTO sale_lines(invoice,medicine,batch,hsn,qty,rate,discount,gst,taxable,tax,total) VALUES(?,?,?,?,?,?,?,?,?,?,?)",new Object[]{inv,a.name,a.batch,a.hsn,a.qty,a.rate,a.disc,a.gst,taxable,tax,line});double cg=supply.equals("INTRA")?tax/2:0,ig=supply.equals("INTER")?tax:0;rows.append("<tr><td>").append(a.name).append("</td><td>").append(a.hsn).append("</td><td>").append(a.batch).append("</td><td>").append(a.qty).append("</td><td>").append(String.format(Locale.US,"%.2f",a.rate)).append("</td><td>").append(String.format(Locale.US,"%.2f",dis)).append("</td><td>").append(a.gst).append("%</td><td>").append(String.format(Locale.US,"%.2f",taxable)).append("</td><td>").append(String.format(Locale.US,"%.2f",cg)).append("</td><td>").append(String.format(Locale.US,"%.2f",cg)).append("</td><td>").append(String.format(Locale.US,"%.2f",ig)).append("</td><td>").append(String.format(Locale.US,"%.2f",line)).append("</td></tr>");}
- d.execSQL("INSERT INTO invoices(invoice,customer,phone,custgst,shopgst,address,druglic,supply,subtotal,discount,tax,total) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",new Object[]{inv,cust.getText().toString(),phone.getText().toString(),custgst.getText().toString(),shop.getText().toString(),address.getText().toString(),drug.getText().toString(),supply,subtotal,discTotal,taxTotal,grand});d.setTransactionSuccessful();lastInvoiceHtml=html(inv,rows.toString(),cust.getText().toString(),phone.getText().toString(),shop.getText().toString(),address.getText().toString(),drug.getText().toString(),supply,subtotal,discTotal,taxTotal,grand);cart.clear();printInvoice();}finally{d.endTransaction();}}catch(Exception ex){msg(ex.getMessage());}}));nav();}
- String html(String inv,String rows,String customer,String phone,String gstin,String addr,String dl,String supply,double sub,double dis,double tax,double grand){double cg=supply.equals("INTRA")?tax/2:0,ig=supply.equals("INTER")?tax:0;return "<html><meta name='viewport' content='width=device-width'><style>body{font-family:Arial;color:#182b20}h2{text-align:center;color:#28734a}table{width:100%;border-collapse:collapse;font-size:10px}td,th{border:1px solid #555;padding:5px}th{background:#e5f0e8}.r{text-align:right}</style><h2>AYNOVA PHARMACY</h2><h3 style='text-align:center'>TAX INVOICE</h3><p>Invoice: "+inv+"<br>Date: "+new Date()+"<br>GSTIN: "+gstin+"<br>Address: "+addr+"<br>Drug Licence: "+dl+"</p><p>Customer: "+customer+"<br>Mobile: "+phone+"</p><table><tr><th>Medicine</th><th>HSN</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Disc</th><th>GST</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total</th></tr>"+rows+"</table><p class='r'>Subtotal: ₹"+f(sub)+"<br>Discount: ₹"+f(dis)+"<br>CGST: ₹"+f(cg)+"<br>SGST: ₹"+f(cg)+"<br>IGST: ₹"+f(ig)+"<br><b>Grand Total: ₹"+f(grand)+"</b></p><p>Supply: "+supply+" | Computer-generated invoice</p></html>";}
- String f(double n){return String.format(Locale.US,"%.2f",n);}
- void printInvoice(){WebView w=new WebView(this);w.loadDataWithBaseURL(null,lastInvoiceHtml,"text/HTML","UTF-8",null);w.postDelayed(()->{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("AYNOVA GST Invoice",w.createPrintDocumentAdapter("AYNOVA GST Invoice"),new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build());},800);}
- void msg(String s){new AlertDialog.Builder(this).setMessage(s==null?"Please check the entry.":s).setPositiveButton("OK",null).show();}
- static class DB extends SQLiteOpenHelper{DB(Activity a){super(a,"aynova_offline.db",null,3);}public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE stock(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,company TEXT,batch TEXT,buy REAL,mrp REAL,qty INTEGER,expiry TEXT,rack TEXT,generic TEXT,hsn TEXT,gst REAL DEFAULT 0)");d.execSQL("CREATE TABLE invoices(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice TEXT UNIQUE,customer TEXT,phone TEXT,custgst TEXT,shopgst TEXT,address TEXT,druglic TEXT,supply TEXT,subtotal REAL,discount REAL,tax REAL,total REAL,created TEXT DEFAULT CURRENT_TIMESTAMP)");d.execSQL("CREATE TABLE sale_lines(id INTEGER PRIMARY KEY AUTOINCREMENT,invoice TEXT,medicine TEXT,batch TEXT,hsn TEXT,qty INTEGER,rate REAL,discount REAL,gst REAL,taxable REAL,tax REAL,total REAL)");d.execSQL("CREATE TABLE purchases(id INTEGER PRIMARY KEY AUTOINCREMENT,supplier TEXT,invoice TEXT,medicine TEXT,batch TEXT,qty INTEGER,buy REAL,total REAL,created TEXT)");}public void onUpgrade(SQLiteDatabase d,int old,int n){if(old<2){String[] cols={"generic TEXT","hsn TEXT","gst REAL DEFAULT 0"};for(String c:cols)try{d.execSQL("ALTER TABLE stock ADD COLUMN "+c);}catch(Exception ignored){}}if(old<3){d.execSQL("CREATE TABLE IF NOT EXISTS purchases(id INTEGER PRIMARY KEY AUTOINCREMENT,supplier TEXT,invoice TEXT,medicine TEXT,batch TEXT,qty INTEGER,buy REAL,total REAL,created TEXT)");}}}
+    private static final String ERP_URL = "http://127.0.0.1:5000/";
+    private WebView webView;
+    private LinearLayout fallback;
+    private ProgressBar progress;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(28, 91, 57));
+        getWindow().setNavigationBarColor(Color.rgb(248, 250, 247));
+        showShell();
+        openErp();
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(18, 12, 18, 12);
+        return t;
+    }
+
+    private void showShell() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(248, 250, 247));
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        root.addView(progress, new LinearLayout.LayoutParams(-1, 5));
+
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setSupportZoom(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String host = request.getUrl().getHost();
+                if (host != null && (host.equals("127.0.0.1") || host.equals("localhost"))) return false;
+                return true;
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                progress.setVisibility(View.GONE);
+                fallback.setVisibility(View.GONE);
+                webView.setVisibility(View.VISIBLE);
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) showServerHelp();
+            }
+        });
+        root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        fallback = new LinearLayout(this);
+        fallback.setOrientation(LinearLayout.VERTICAL);
+        fallback.setGravity(Gravity.CENTER);
+        fallback.setPadding(24, 30, 24, 30);
+        fallback.setBackgroundColor(Color.rgb(248, 250, 247));
+        fallback.addView(text("AYNOVA ERP", 28, Color.rgb(35, 112, 70)));
+        fallback.addView(text("V29 Pharmacy Management", 16, Color.rgb(45, 65, 50)));
+        fallback.addView(text("ERP server is not running yet. Start the AYNOVA V29 server in Termux, then return here and tap Retry.", 16, Color.DKGRAY));
+        Button termux = new Button(this);
+        termux.setText("OPEN TERMUX");
+        termux.setOnClickListener(v -> openTermux());
+        fallback.addView(termux);
+        Button retry = new Button(this);
+        retry.setText("RETRY / OPEN ERP");
+        retry.setOnClickListener(v -> openErp());
+        fallback.addView(retry);
+        root.addView(fallback, new LinearLayout.LayoutParams(-1, -1));
+        setContentView(root);
+    }
+
+    private void showServerHelp() {
+        runOnUiThread(() -> {
+            progress.setVisibility(View.GONE);
+            webView.setVisibility(View.GONE);
+            fallback.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void openErp() {
+        fallback.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+        progress.setVisibility(View.VISIBLE);
+        webView.loadUrl(ERP_URL);
+    }
+
+    private void openTermux() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage("com.termux");
+        if (launch != null) startActivity(launch);
+        else showServerHelp();
+    }
+
+    @Override public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
 }
