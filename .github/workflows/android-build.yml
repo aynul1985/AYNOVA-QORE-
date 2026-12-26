@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - 'android-app/**'
+      - 'app.py'
+      - 'database.py'
+      - 'templates/**'
+      - 'static/**'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -17,14 +21,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Validate native Android source
+      - name: Validate V29 source
         run: |
           set -euo pipefail
-          test -f android-app/settings.gradle
-          test -f android-app/build.gradle
-          test -f android-app/app/build.gradle
-          test -f android-app/app/src/main/AndroidManifest.xml
-          test -f android-app/app/src/main/java/in/aynova/qore/MainActivity.java
+          test -f app.py
+          test -f database.py
+          test -d templates
+          test -f android-app/app/src/main/python/aynova_server.py
+      - name: Bundle V29 Flask app into Chaquopy source
+        run: |
+          set -euo pipefail
+          PY=android-app/app/src/main/python
+          cp app.py database.py "$PY/"
+          rm -rf "$PY/templates" "$PY/static"
+          cp -R templates "$PY/templates"
+          if [ -d static ]; then cp -R static "$PY/static"; fi
+          python -m py_compile "$PY/app.py" "$PY/database.py" "$PY/aynova_server.py"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -40,17 +52,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build offline APK
+      - name: Build embedded V29 APK
         working-directory: android-app
         run: gradle --no-daemon clean assembleDebug
       - name: Verify APK output
         run: |
-          test -s android-app/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh android-app/app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          ls -lh "$APK"
+          APK_BYTES=$(stat -c%s "$APK")
+          test "$APK_BYTES" -gt 5000000
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYNOVA-ERP-Offline-Android-APK
+          name: AYNOVA-ERP-V29-Standalone-Offline-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
