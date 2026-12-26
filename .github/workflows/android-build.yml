@@ -26,8 +26,15 @@ jobs:
           set -euo pipefail
           test -f app.py
           test -f database.py
-          test -d templates
           test -f android-app/app/src/main/python/aynova_server.py
+          if [ ! -d templates ]; then
+            test -f AYNOVA_QORE_V28_FINAL_INTEGRATED_TESTED.zip
+            mkdir -p /tmp/aynova-v29-source
+            unzip -q AYNOVA_QORE_V28_FINAL_INTEGRATED_TESTED.zip -d /tmp/aynova-v29-source
+            TEMPLATES_DIR="$(find /tmp/aynova-v29-source -type d -name templates -print -quit)"
+            test -n "$TEMPLATES_DIR"
+            cp -R "$TEMPLATES_DIR" ./templates
+          fi
       - name: Bundle V29 Flask app into Chaquopy source
         run: |
           set -euo pipefail
