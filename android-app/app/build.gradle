@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
 
 android {
     namespace 'in.aynova.qore'
@@ -7,7 +10,14 @@ android {
         applicationId 'in.aynova.qore'
         minSdk 23
         targetSdk 28
-        versionCode 102
-        versionName '1.2.0-v29-webview'
+        versionCode 103
+        versionName '1.3.0-v29-embedded'
+    }
+}
+
+python {
+    version "3.11"
+    pip {
+        install "Flask>=3.0,<4.0"
     }
 }
