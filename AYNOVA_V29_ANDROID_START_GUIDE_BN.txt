@@ -1,0 +1,36 @@
+AYNOVA ERP V29 — ANDROID START GUIDE
+
+This runs the actual V29 Flask application on the phone through Termux.
+The Android APK is only a WebView launcher; the V29 server must be running
+in Termux. This is not a self-contained offline APK.
+
+ONE-TIME SETUP
+1. Install Termux from its official F-Droid/GitHub distribution. Avoid old
+   Play Store builds.
+2. Open Termux and run:
+   pkg update -y
+   pkg install -y curl
+   curl -L "https://raw.githubusercontent.com/aynul1985/AYNOVA-QORE-/main/START-AYNOVA-V29.sh" -o start-aynova-v29.sh
+   bash start-aynova-v29.sh
+3. Wait for setup and server startup. Keep Termux open.
+4. In Chrome, open http://127.0.0.1:5000
+5. On first use, create the administrator account. Choose a strong password.
+6. Chrome menu > Add to Home screen / Install app. This creates the AYNOVA ERP
+   home-screen shortcut. The Android launcher APK can also open the same local
+   server, but it does not start the server itself.
+
+EVERYDAY USE
+1. Open Termux and run:
+   cd ~/AYNOVA-QORE && python app.py
+2. Open the AYNOVA ERP home-screen shortcut or launcher app.
+3. Keep Termux running while billing and inventory work is in progress.
+
+IMPORTANT
+- The database is stored in ~/AYNOVA-QORE/aynova.db. Back it up regularly.
+- Do not uninstall Termux or delete the AYNOVA-QORE folder; that can remove
+  the local database.
+- Do not use this as a multi-device/cloud-synced system yet. This setup is
+  local to this phone.
+- Before live pharmacy use, test a sample purchase, stock update, sale,
+  discount, GST invoice, return, expiry alert and printout. Verify tax setup
+  and invoice details with your accountant and applicable rules.
