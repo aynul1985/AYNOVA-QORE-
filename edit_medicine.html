@@ -24,10 +24,7 @@ a{color:#19513b;font-weight:bold}
 <label>Purchase Price</label><input name="purchase_price" type="number" step="0.01" value="{{medicine[5]}}">
 <label>MRP</label><input name="mrp" type="number" step="0.01" value="{{medicine[6]}}">
 <label>Quantity</label><input name="quantity" type="number" value="{{medicine[7]}}">
-<label>Expiry Date</label><input name="expiry_date" type="text" value="{{ (medicine[8] or '')|replace('-', '/') }}"
-       placeholder="DD/MM/YYYY" inputmode="numeric" autocomplete="off"
-       pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}"
-       title="Enter expiry date as DD/MM/YYYY" required>
+<label>Expiry Month / Year</label><input name="expiry_date" type="month" value="{{ medicine[8][:7] if medicine[8] else '' }}" required>
 <label>Rack Number</label><input name="rack_no" value="{{medicine[9] or ''}}">
 <button type="submit">UPDATE MEDICINE</button>
 </form>
