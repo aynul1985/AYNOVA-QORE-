@@ -79,7 +79,7 @@ jobs:
       - name: Build embedded V29 APK
         working-directory: android-app
         run: gradle --no-daemon clean assembleDebug
-      - name: Verify APK output
+      - name: Verify APK output and Android signature
         run: |
           set -euo pipefail
           APK=android-app/app/build/outputs/apk/debug/app-debug.apk
@@ -87,6 +87,9 @@ jobs:
           ls -lh "$APK"
           APK_BYTES=$(stat -c%s "$APK")
           test "$APK_BYTES" -gt 5000000
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
