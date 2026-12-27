@@ -36,6 +36,35 @@ def _load_secret_key():
 app.secret_key = _load_secret_key()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=False)
 
+def parse_expiry_month(value):
+    """Normalize medicine expiry to the last calendar day of MM/YYYY."""
+    from datetime import date
+    import calendar
+    value = (value or '').strip()
+    if not value:
+        raise ValueError('Expiry month is required.')
+    year = month = None
+    if re.fullmatch(r'\d{4}-\d{2}', value):
+        year, month = map(int, value.split('-'))
+    elif re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+        parsed = date.fromisoformat(value)
+        year, month = parsed.year, parsed.month
+    elif re.fullmatch(r'(0[1-9]|1[0-2])/\d{4}', value):
+        month, year = map(int, value.split('/'))
+    elif re.fullmatch(r'(0[1-9]|1[0-2])-\d{4}', value):
+        month, year = map(int, value.split('-'))
+    elif re.fullmatch(r'\d{2}/\d{2}/\d{4}', value):
+        # Backward compatibility for older DD/MM/YYYY entries.
+        parsed = date.fromisoformat(__import__('datetime').datetime.strptime(value, '%d/%m/%Y').date().isoformat())
+        year, month = parsed.year, parsed.month
+    else:
+        raise ValueError('Invalid expiry month.')
+    if not 1 <= month <= 12 or not 1900 <= year <= 2200:
+        raise ValueError('Invalid expiry month.')
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, last_day).isoformat()
+
+
 create_tables()
 
 def login_required(view):
@@ -246,12 +275,11 @@ def add_medicine():
     purchase = float(request.form.get('purchase_price') or 0)
     mrp = float(request.form.get('mrp') or 0)
     quantity = int(request.form.get('quantity') or 0)
-    from datetime import datetime
     expiry_input = request.form.get('expiry_date', '').strip()
     try:
-        expiry = datetime.strptime(expiry_input, '%d/%m/%Y').date().isoformat()
+        expiry = parse_expiry_month(expiry_input)
     except ValueError:
-        return "Enter a valid expiry date in DD/MM/YYYY format.", 400
+        return "Enter expiry as MM/YYYY (for example 06/2028).", 400
     rack = request.form.get('rack_no', '')
 
     db = get_db()
@@ -280,13 +308,12 @@ def edit_medicine(medicine_id):
         if not name:
             db.close()
             return "Medicine name is required", 400
-        from datetime import datetime
         expiry_input = request.form.get('expiry_date', '').strip()
         try:
-            expiry = datetime.strptime(expiry_input, '%d/%m/%Y').date().isoformat()
+            expiry = parse_expiry_month(expiry_input)
         except ValueError:
             db.close()
-            return "Enter a valid expiry date in DD/MM/YYYY format.", 400
+            return "Enter expiry as MM/YYYY (for example 06/2028).", 400
         values = (
             name, request.form.get('generic_name', ''),
             request.form.get('company', ''),
@@ -752,10 +779,12 @@ def customer_collection_save(customer_id):
 @app.route('/customer-dues')
 def customer_dues():
     db=get_db(); c=db.cursor()
-    c.execute("""SELECT cu.id,cu.customer_code,cu.name,cu.phone,
+    c.execute("""SELECT id,customer_code,name,phone,due FROM (
+      SELECT cu.id,cu.customer_code,cu.name,cu.phone,
       ROUND(MAX(cu.opening_due-COALESCE((SELECT SUM(cc.amount) FROM customer_collections cc WHERE cc.customer_id=cu.id AND cc.sale_id IS NULL),0),0)
       + COALESCE((SELECT SUM(s.grand_total-s.paid) FROM sales s WHERE s.customer_id=cu.id AND s.status<>'CANCELLED'),0),2) AS due
-      FROM customers cu WHERE cu.is_active=1 HAVING due>0.009 ORDER BY due DESC,cu.name COLLATE NOCASE""")
+      FROM customers cu WHERE cu.is_active=1
+      ) WHERE due>0.009 ORDER BY due DESC,name COLLATE NOCASE""")
     rows=c.fetchall(); total=round(sum(r[4] for r in rows),2); db.close()
     return render_template('customer_dues.html',customers=rows,total=total)
 
