@@ -414,7 +414,7 @@ def purchase_save():
                     or not math.isfinite(rate) or not math.isfinite(mrp)):
                 raise ValueError('Invalid quantity or price.')
             if expiry:
-                date.fromisoformat(expiry)
+                expiry = parse_expiry_month(expiry)
             line_total=round(qty*rate,2)
             subtotal=round(subtotal+line_total,2)
             lines.append((name,batch.strip(),expiry,qty,free,rate,mrp,line_total))
