@@ -205,6 +205,51 @@ def create_tables():
         FOREIGN KEY(customer_id) REFERENCES customers(id),
         FOREIGN KEY(sale_id) REFERENCES sales(id)
     )""")
+    # V31 compatibility: repair older customer tables before the due/collection pages query them.
+    customer_columns = {row[1] for row in cursor.execute('PRAGMA table_info(customers)').fetchall()}
+    customer_compat_columns = [
+        ('customer_code', "TEXT NOT NULL DEFAULT ''"),
+        ('name', "TEXT NOT NULL DEFAULT ''"),
+        ('phone', "TEXT NOT NULL DEFAULT ''"),
+        ('email', "TEXT DEFAULT ''"),
+        ('address', "TEXT DEFAULT ''"),
+        ('notes', "TEXT DEFAULT ''"),
+        ('opening_due', "REAL NOT NULL DEFAULT 0"),
+        ('is_active', "INTEGER NOT NULL DEFAULT 1"),
+        ('created_at', "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for column, ddl in customer_compat_columns:
+        if column not in customer_columns:
+            cursor.execute(f'ALTER TABLE customers ADD COLUMN {column} {ddl}')
+    seen_customer_codes = set()
+    for customer_id, current_code in cursor.execute(
+            'SELECT id,customer_code FROM customers ORDER BY id').fetchall():
+        code = (current_code or '').strip()
+        if not code or code in seen_customer_codes:
+            code = f'AYN-CUS-{customer_id:06d}'
+            suffix = 1
+            while code in seen_customer_codes:
+                code = f'AYN-CUS-{customer_id:06d}-{suffix}'
+                suffix += 1
+            cursor.execute('UPDATE customers SET customer_code=? WHERE id=?', (code, customer_id))
+        seen_customer_codes.add(code)
+    cursor.execute('UPDATE customers SET created_at=CURRENT_TIMESTAMP WHERE created_at IS NULL OR TRIM(created_at)=\'\'')
+    cursor.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_code_unique ON customers(customer_code)')
+
+    collection_columns = {row[1] for row in cursor.execute('PRAGMA table_info(customer_collections)').fetchall()}
+    collection_compat_columns = [
+        ('customer_id', 'INTEGER NOT NULL DEFAULT 0'),
+        ('sale_id', 'INTEGER'),
+        ('collection_date', "TEXT NOT NULL DEFAULT ''"),
+        ('amount', 'REAL NOT NULL DEFAULT 0'),
+        ('payment_mode', "TEXT NOT NULL DEFAULT 'Cash'"),
+        ('reference', "TEXT DEFAULT ''"),
+        ('notes', "TEXT DEFAULT ''"),
+    ]
+    for column, ddl in collection_compat_columns:
+        if column not in collection_columns:
+            cursor.execute(f'ALTER TABLE customer_collections ADD COLUMN {column} {ddl}')
+
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_customer_collections_customer ON customer_collections(customer_id, collection_date)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_customer_collections_sale ON customer_collections(sale_id)')
     # V21: Expense management with audit-friendly voiding (no hard delete).
@@ -221,6 +266,33 @@ def create_tables():
         status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','VOID')),
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""")
+    # V31 compatibility: older local databases may have a partial expenses table.
+    expense_columns = {row[1] for row in cursor.execute('PRAGMA table_info(expenses)').fetchall()}
+    expense_compat_columns = [
+        ('expense_no', "TEXT NOT NULL DEFAULT ''"),
+        ('expense_date', "TEXT NOT NULL DEFAULT ''"),
+        ('category', "TEXT NOT NULL DEFAULT 'Other'"),
+        ('description', "TEXT NOT NULL DEFAULT 'Legacy expense'"),
+        ('amount', 'REAL NOT NULL DEFAULT 0'),
+        ('payment_mode', "TEXT NOT NULL DEFAULT 'Cash'"),
+        ('reference', "TEXT NOT NULL DEFAULT ''"),
+        ('notes', "TEXT NOT NULL DEFAULT ''"),
+        ('status', "TEXT NOT NULL DEFAULT 'ACTIVE'"),
+        ('created_at', "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for column, ddl in expense_compat_columns:
+        if column not in expense_columns:
+            cursor.execute(f'ALTER TABLE expenses ADD COLUMN {column} {ddl}')
+    seen_expense_numbers = set()
+    for expense_id, current_no in cursor.execute(
+            'SELECT id,expense_no FROM expenses ORDER BY id').fetchall():
+        number = (current_no or '').strip()
+        if not number or number in seen_expense_numbers:
+            number = f'EXP-LEGACY-{expense_id:08d}'
+            cursor.execute('UPDATE expenses SET expense_no=? WHERE id=?', (number, expense_id))
+        seen_expense_numbers.add(number)
+    cursor.execute("UPDATE expenses SET created_at=CURRENT_TIMESTAMP WHERE created_at IS NULL OR TRIM(created_at)=''")
+    cursor.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_number_unique ON expenses(expense_no)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_expenses_date_status ON expenses(expense_date,status)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category,status)')
     # V23: GST registration/settings metadata. Does not infer tax rates for medicines.

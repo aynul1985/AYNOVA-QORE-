@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         progress = new ProgressBar(this);
         root.addView(progress);
         TextView label = new TextView(this);
-        label.setText("AYNOVA ERP V30\nStarting offline pharmacy system...");
+        label.setText("AYNOVA ERP V31\nStarting offline pharmacy system...");
         label.setTextSize(18);
         label.setTextColor(Color.rgb(35, 112, 70));
         label.setGravity(Gravity.CENTER);

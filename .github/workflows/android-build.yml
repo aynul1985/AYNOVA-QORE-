@@ -10,6 +10,7 @@ on:
       - 'database.py'
       - 'templates/**'
       - 'static/**'
+      - '*.html'
       - '.github/workflows/android-build.yml'
 
 permissions:
@@ -21,7 +22,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Validate V30 source
+      - name: Validate V31 source
         run: |
           set -euo pipefail
           test -f app.py
@@ -35,7 +36,13 @@ jobs:
             test -n "$TEMPLATES_DIR"
             cp -R "$TEMPLATES_DIR" ./templates
           fi
-      - name: Bundle V30 Flask app into Chaquopy source
+      - name: Use current module pages instead of archived templates
+        run: |
+          set -euo pipefail
+          for page in ./*.html; do
+            [ -f "$page" ] && cp "$page" templates/
+          done
+      - name: Bundle V31 Flask app into Chaquopy source
         run: |
           set -euo pipefail
           PY=android-app/app/src/main/python
@@ -76,7 +83,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build embedded V30 APK
+      - name: Build embedded V31 APK
         working-directory: android-app
         run: gradle --no-daemon clean assembleDebug
       - name: Verify APK output and Android signature
@@ -93,7 +100,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYNOVA-ERP-V30-Fixed-Offline-APK
+          name: AYNOVA-ERP-V31-Menu-Database-Fix-Offline-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
