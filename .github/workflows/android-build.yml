@@ -83,13 +83,36 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Prepare permanent release keystore
+        if: ${{ secrets.AYNOVA_KEYSTORE_BASE64 != '' && secrets.AYNOVA_KEYSTORE_PASSWORD != '' && secrets.AYNOVA_KEY_ALIAS != '' && secrets.AYNOVA_KEY_PASSWORD != '' }}
+        env:
+          AYNOVA_KEYSTORE_BASE64: ${{ secrets.AYNOVA_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          echo "$AYNOVA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aynova-release.jks"
+          test -s "$RUNNER_TEMP/aynova-release.jks"
       - name: Build embedded V31 APK
         working-directory: android-app
-        run: gradle --no-daemon clean assembleDebug
+        env:
+          AYNOVA_KEYSTORE_PATH: ${{ runner.temp }}/aynova-release.jks
+          AYNOVA_KEYSTORE_PASSWORD: ${{ secrets.AYNOVA_KEYSTORE_PASSWORD }}
+          AYNOVA_KEY_ALIAS: ${{ secrets.AYNOVA_KEY_ALIAS }}
+          AYNOVA_KEY_PASSWORD: ${{ secrets.AYNOVA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -s "$AYNOVA_KEYSTORE_PATH" ]; then
+            gradle --no-daemon clean assembleRelease
+          else
+            gradle --no-daemon clean assembleDebug
+          fi
       - name: Verify APK output and Android signature
         run: |
           set -euo pipefail
-          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          if [ -s "$RUNNER_TEMP/aynova-release.jks" ]; then
+            APK=android-app/app/build/outputs/apk/release/app-release.apk
+          else
+            APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          fi
           test -s "$APK"
           ls -lh "$APK"
           APK_BYTES=$(stat -c%s "$APK")
@@ -100,7 +123,9 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AYNOVA-ERP-V31-Menu-Database-Fix-Offline-APK
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: AYNOVA-ERP-V31-Permanent-Signed-Offline-APK
+          path: |
+            android-app/app/build/outputs/apk/release/app-release.apk
+            android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
