@@ -83,8 +83,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Check permanent signing secrets
+        id: signing
+        env:
+          AYNOVA_KEYSTORE_BASE64: ${{ secrets.AYNOVA_KEYSTORE_BASE64 }}
+          AYNOVA_KEYSTORE_PASSWORD: ${{ secrets.AYNOVA_KEYSTORE_PASSWORD }}
+          AYNOVA_KEY_ALIAS: ${{ secrets.AYNOVA_KEY_ALIAS }}
+          AYNOVA_KEY_PASSWORD: ${{ secrets.AYNOVA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$AYNOVA_KEYSTORE_BASE64" ] && [ -n "$AYNOVA_KEYSTORE_PASSWORD" ] && [ -n "$AYNOVA_KEY_ALIAS" ] && [ -n "$AYNOVA_KEY_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Prepare permanent release keystore
-        if: ${{ secrets.AYNOVA_KEYSTORE_BASE64 != '' && secrets.AYNOVA_KEYSTORE_PASSWORD != '' && secrets.AYNOVA_KEY_ALIAS != '' && secrets.AYNOVA_KEY_PASSWORD != '' }}
+        if: steps.signing.outputs.available == 'true'
         env:
           AYNOVA_KEYSTORE_BASE64: ${{ secrets.AYNOVA_KEYSTORE_BASE64 }}
         run: |
