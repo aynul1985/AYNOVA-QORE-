@@ -33,6 +33,10 @@ android {
         versionCode 105
         versionName '1.5.0-v31-menu-db-fix'
     }
+    lint {
+        // This is an offline sideloaded app; keep targetSdk 28 for legacy WebView/storage behavior.
+        disable 'ExpiredTargetSdkVersion'
+    }
     buildTypes {
         release {
             minifyEnabled false
