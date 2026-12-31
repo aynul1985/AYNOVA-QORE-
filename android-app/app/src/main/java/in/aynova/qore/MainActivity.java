@@ -6,6 +6,11 @@ import android.graphics.Color;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.net.Uri;
+import android.app.DownloadManager;
+import android.os.Environment;
+import android.content.Context;
+import android.webkit.URLUtil;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -65,6 +70,22 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setSupportZoom(false);
         webView.setWebViewClient(new WebViewClient());
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            try {
+                String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                request.setMimeType(mimeType);
+                request.addRequestHeader("User-Agent", userAgent);
+                request.setTitle(fileName);
+                request.setDescription("Saving AYNOVA database backup");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                manager.enqueue(request);
+            } catch (Exception e) {
+                showError("Backup download could not start: " + e.getMessage());
+            }
+        });
         setContentView(webView);
         webView.loadUrl("http://127.0.0.1:5000/");
     }
