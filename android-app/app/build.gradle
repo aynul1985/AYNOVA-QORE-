@@ -4,6 +4,22 @@ plugins {
 }
 
 android {
+    def releaseStoreFile = System.getenv('AYNOVA_KEYSTORE_PATH')
+    def releaseStorePassword = System.getenv('AYNOVA_KEYSTORE_PASSWORD')
+    def releaseKeyAlias = System.getenv('AYNOVA_KEY_ALIAS')
+    def releaseKeyPassword = System.getenv('AYNOVA_KEY_PASSWORD')
+
+    signingConfigs {
+        if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     namespace 'in.aynova.qore'
     compileSdk 35
     defaultConfig {
@@ -16,6 +32,14 @@ android {
         targetSdk 28
         versionCode 105
         versionName '1.5.0-v31-menu-db-fix'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
 
