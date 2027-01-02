@@ -1148,22 +1148,40 @@ def database_backup_page():
 @app.route('/database-backup/download')
 @admin_required
 def database_backup_download():
+    """Download a verified SQLite database snapshot, not a text SQL dump."""
     import io
     from datetime import datetime
     from flask import send_file
+
     db = get_db()
     target = sqlite3.connect(':memory:')
     try:
+        # SQLite's backup API includes committed WAL content in a consistent snapshot.
         db.backup(target)
         check = target.execute('PRAGMA integrity_check').fetchone()
-        if not check or str(check[0]).lower() != 'ok':
+        if not check or str(check[0]).strip().lower() != 'ok':
             return 'Backup verification failed. No file was downloaded.', 500
-        stream = io.BytesIO()
-        for chunk in target.iterdump():
-            stream.write((chunk + chr(10)).encode('utf-8'))
-        stream.seek(0)
-        filename = 'AYNOVA_ERP_backup_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '.sql'
-        return send_file(stream, mimetype='application/sql', as_attachment=True, download_name=filename)
+
+        # Serialize the verified database as a real SQLite file. A .sql file made
+        # from iterdump() is text and cannot be treated as a database backup.
+        if not hasattr(target, 'serialize'):
+            return 'This Python SQLite build cannot create a binary database backup.', 500
+        payload = target.serialize()
+        if not payload or not payload.startswith(b'SQLite format 3\\x00'):
+            return 'Backup file format verification failed. No file was downloaded.', 500
+
+        stream = io.BytesIO(payload)
+        filename = 'AYNOVA_ERP_backup_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '.db'
+        response = send_file(
+            stream,
+            mimetype='application/vnd.sqlite3',
+            as_attachment=True,
+            download_name=filename,
+            max_age=0
+        )
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        return response
     finally:
         target.close()
         db.close()
