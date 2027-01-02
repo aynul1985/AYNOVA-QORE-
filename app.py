@@ -381,8 +381,11 @@ def purchase_list():
 def purchase_new():
     db = get_db(); c = db.cursor()
     c.execute('SELECT id,name FROM suppliers ORDER BY name COLLATE NOCASE')
-    rows = c.fetchall(); db.close()
-    return render_template('purchase_new.html', suppliers=rows)
+    rows = c.fetchall()
+    c.execute('SELECT DISTINCT name FROM medicines WHERE TRIM(COALESCE(name,\'\'))<>\'\' ORDER BY name COLLATE NOCASE')
+    medicine_names = [r[0] for r in c.fetchall()]
+    db.close()
+    return render_template('purchase_new.html', suppliers=rows, medicine_names=medicine_names)
 
 @app.route('/purchase/save', methods=['POST'])
 def purchase_save():
