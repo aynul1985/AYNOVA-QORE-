@@ -758,7 +758,7 @@ def customers_list():
         try: opening_due=float(request.form.get('opening_due') or 0)
         except ValueError: db.close(); return 'Invalid opening due.',400
         if not name or opening_due < 0 or not math.isfinite(opening_due): db.close(); return 'Customer name and a valid non-negative opening due are required.',400
-        if phone and c.execute('SELECT 1 FROM customers WHERE phone=? AND phone<>'' AND is_active=1',(phone,)).fetchone(): db.close(); return 'This phone number is already registered to an active customer.',409
+        if phone and c.execute("SELECT 1 FROM customers WHERE phone=? AND phone<>'' AND is_active=1",(phone,)).fetchone(): db.close(); return 'This phone number is already registered to an active customer.',409
         c.execute('SELECT COALESCE(MAX(id),0)+1 FROM customers'); next_id=c.fetchone()[0]
         code=f'AYN-CUS-{next_id:06d}'
         c.execute('INSERT INTO customers(customer_code,name,phone,email,address,notes,opening_due) VALUES(?,?,?,?,?,?,?)',(code,name,phone,email,address,notes,opening_due)); db.commit(); db.close(); return redirect('/customers')
