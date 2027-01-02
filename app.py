@@ -705,7 +705,14 @@ def customers_list():
         code=f'AYN-CUS-{next_id:06d}'
         c.execute('INSERT INTO customers(customer_code,name,phone,email,address,notes,opening_due) VALUES(?,?,?,?,?,?,?)',(code,name,phone,email,address,notes,opening_due)); db.commit(); db.close(); return redirect('/customers')
     search=request.args.get('search','').strip()
-    c.execute("SELECT cu.id,cu.customer_code,cu.name,cu.phone,cu.is_active,COUNT(s.id),COALESCE(SUM(s.grand_total),0),COALESCE(SUM(s.grand_total-s.paid),0)+MAX(cu.opening_due-COALESCE((SELECT SUM(cc.amount) FROM customer_collections cc WHERE cc.customer_id=cu.id AND cc.sale_id IS NULL),0),0) FROM customers cu LEFT JOIN sales s ON s.customer_id=cu.id WHERE (?='' OR cu.name LIKE ? OR cu.phone LIKE ? OR cu.customer_code LIKE ?) GROUP BY cu.id ORDER BY cu.name COLLATE NOCASE",(search,f'%{search}%',f'%{search}%',f'%{search}%'))
+    c.execute("""SELECT cu.id,cu.customer_code,cu.name,cu.phone,cu.is_active,
+        COUNT(s.id),COALESCE(SUM(s.grand_total),0),
+        ROUND(MAX(cu.opening_due-COALESCE((SELECT SUM(cc.amount) FROM customer_collections cc WHERE cc.customer_id=cu.id AND cc.sale_id IS NULL),0),0)
+        + COALESCE(SUM(MAX(s.grand_total-s.paid,0)),0),2)
+        FROM customers cu
+        LEFT JOIN sales s ON s.customer_id=cu.id AND s.status<>'CANCELLED'
+        WHERE (?='' OR cu.name LIKE ? OR cu.phone LIKE ? OR cu.customer_code LIKE ?)
+        GROUP BY cu.id ORDER BY cu.name COLLATE NOCASE""",(search,f'%{search}%',f'%{search}%',f'%{search}%'))
     rows=c.fetchall(); db.close(); return render_template('customers.html',customers=rows,search=search)
 
 @app.route('/customers/<int:customer_id>')
