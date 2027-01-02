@@ -1167,7 +1167,7 @@ def database_backup_download():
         if not hasattr(target, 'serialize'):
             return 'This Python SQLite build cannot create a binary database backup.', 500
         payload = target.serialize()
-        if not payload or not payload.startswith(b'SQLite format 3\\x00'):
+        if not payload or not payload.startswith(b'SQLite format 3\x00'):
             return 'Backup file format verification failed. No file was downloaded.', 500
 
         stream = io.BytesIO(payload)
