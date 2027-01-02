@@ -200,9 +200,36 @@ def home():
     expiry_alerts = cursor.fetchall()
 
     db.close()
+    cursor.execute("SELECT COUNT(*) FROM medicines")
+    total_medicines = cursor.fetchone()[0] or 0
+    cursor.execute("SELECT COUNT(*) FROM medicines WHERE COALESCE(quantity,0) <= 2")
+    low_stock_count = cursor.fetchone()[0] or 0
+    cursor.execute("""SELECT COALESCE(SUM(grand_total),0)
+                      FROM sales
+                      WHERE status='COMPLETED'
+                      AND date(sale_date)=date('now','localtime')""")
+    today_sales = cursor.fetchone()[0] or 0
+    cursor.execute("""SELECT COALESCE(SUM(si.quantity * si.purchase_rate),0)
+                      FROM sale_items si
+                      JOIN sales s ON s.id=si.sale_id
+                      WHERE s.status='COMPLETED'
+                      AND date(s.sale_date)=date('now','localtime')""")
+    today_cogs = cursor.fetchone()[0] or 0
+    cursor.execute("""SELECT COALESCE(SUM(amount),0)
+                      FROM expenses
+                      WHERE status='ACTIVE'
+                      AND date(expense_date)=date('now','localtime')""")
+    today_expenses = cursor.fetchone()[0] or 0
+    today_profit = today_sales - today_cogs - today_expenses
+
+    db.close()
     return render_template('index.html',
                            low_stock=low_stock,
-                           expiry_alerts=expiry_alerts)
+                           expiry_alerts=expiry_alerts,
+                           total_medicines=total_medicines,
+                           low_stock_count=low_stock_count,
+                           today_sales=today_sales,
+                           today_profit=today_profit)
 
 
 
