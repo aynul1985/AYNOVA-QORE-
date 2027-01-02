@@ -155,22 +155,22 @@ footer {
 
         <div class="card">
             <h3>Today's Sales</h3>
-            <h2>₹ 0.00</h2>
+            <h2>₹ {{ '%.2f'|format(today_sales or 0) }}</h2>
         </div>
 
         <div class="card">
             <h3>Today's Profit</h3>
-            <h2>₹ 0.00</h2>
+            <h2>₹ {{ '%.2f'|format(today_profit or 0) }}</h2>
         </div>
 
         <div class="card">
             <h3>Total Medicines</h3>
-            <h2>0</h2>
+            <h2>{{ total_medicines or 0 }}</h2>
         </div>
 
         <div class="card">
             <h3>Low Stock</h3>
-            <h2>0</h2>
+            <h2>{{ low_stock_count or 0 }}</h2>
         </div>
 
     </div>
