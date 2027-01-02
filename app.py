@@ -206,50 +206,54 @@ def user_toggle(user_id):
 
 @app.route('/')
 def home():
+    # Keep the connection open until every dashboard query has completed.
+    # The previous version closed it after the alert queries and then reused
+    # the cursor, which caused SQLite "Cannot operate on a closed database".
     db = get_db()
-    cursor = db.cursor()
-    cursor.execute(
-        "SELECT name, quantity FROM medicines WHERE quantity <= 2 ORDER BY quantity ASC"
-    )
-    low_stock = cursor.fetchall()
+    try:
+        cursor = db.cursor()
+        cursor.execute(
+            "SELECT name, quantity FROM medicines WHERE quantity <= 2 ORDER BY quantity ASC"
+        )
+        low_stock = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT name, batch_no, quantity, expiry_date, rack_no,
-        CAST(julianday(date(expiry_date)) -
-        julianday(date('now','localtime')) AS INTEGER)
-        FROM medicines
-        WHERE quantity > 0
-        AND expiry_date IS NOT NULL
-        AND TRIM(expiry_date) != ''
-        AND date(expiry_date) <= date('now','+90 days','localtime')
-        ORDER BY date(expiry_date) ASC
-    """)
-    expiry_alerts = cursor.fetchall()
+        cursor.execute("""
+            SELECT name, batch_no, quantity, expiry_date, rack_no,
+            CAST(julianday(date(expiry_date)) -
+            julianday(date('now','localtime')) AS INTEGER)
+            FROM medicines
+            WHERE quantity > 0
+            AND expiry_date IS NOT NULL
+            AND TRIM(expiry_date) != ''
+            AND date(expiry_date) <= date('now','+90 days','localtime')
+            ORDER BY date(expiry_date) ASC
+        """)
+        expiry_alerts = cursor.fetchall()
 
-    db.close()
-    cursor.execute("SELECT COUNT(*) FROM medicines")
-    total_medicines = cursor.fetchone()[0] or 0
-    cursor.execute("SELECT COUNT(*) FROM medicines WHERE COALESCE(quantity,0) <= 2")
-    low_stock_count = cursor.fetchone()[0] or 0
-    cursor.execute("""SELECT COALESCE(SUM(grand_total),0)
-                      FROM sales
-                      WHERE status='COMPLETED'
-                      AND date(sale_date)=date('now','localtime')""")
-    today_sales = cursor.fetchone()[0] or 0
-    cursor.execute("""SELECT COALESCE(SUM(si.quantity * si.purchase_rate),0)
-                      FROM sale_items si
-                      JOIN sales s ON s.id=si.sale_id
-                      WHERE s.status='COMPLETED'
-                      AND date(s.sale_date)=date('now','localtime')""")
-    today_cogs = cursor.fetchone()[0] or 0
-    cursor.execute("""SELECT COALESCE(SUM(amount),0)
-                      FROM expenses
-                      WHERE status='ACTIVE'
-                      AND date(expense_date)=date('now','localtime')""")
-    today_expenses = cursor.fetchone()[0] or 0
-    today_profit = today_sales - today_cogs - today_expenses
+        cursor.execute("SELECT COUNT(*) FROM medicines")
+        total_medicines = cursor.fetchone()[0] or 0
+        cursor.execute("SELECT COUNT(*) FROM medicines WHERE COALESCE(quantity,0) <= 2")
+        low_stock_count = cursor.fetchone()[0] or 0
+        cursor.execute("""SELECT COALESCE(SUM(grand_total),0)
+                          FROM sales
+                          WHERE status='COMPLETED'
+                          AND date(sale_date)=date('now','localtime')""")
+        today_sales = cursor.fetchone()[0] or 0
+        cursor.execute("""SELECT COALESCE(SUM(si.quantity * si.purchase_rate),0)
+                          FROM sale_items si
+                          JOIN sales s ON s.id=si.sale_id
+                          WHERE s.status='COMPLETED'
+                          AND date(s.sale_date)=date('now','localtime')""")
+        today_cogs = cursor.fetchone()[0] or 0
+        cursor.execute("""SELECT COALESCE(SUM(amount),0)
+                          FROM expenses
+                          WHERE status='ACTIVE'
+                          AND date(expense_date)=date('now','localtime')""")
+        today_expenses = cursor.fetchone()[0] or 0
+        today_profit = today_sales - today_cogs - today_expenses
+    finally:
+        db.close()
 
-    db.close()
     return render_template('index.html',
                            low_stock=low_stock,
                            expiry_alerts=expiry_alerts,
