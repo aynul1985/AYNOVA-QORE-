@@ -36,6 +36,33 @@ def _load_secret_key():
 app.secret_key = _load_secret_key()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=False)
 
+@app.route('/health')
+def health_check():
+    db = get_db()
+    try:
+        result = db.execute('PRAGMA integrity_check').fetchone()[0]
+        if result != 'ok':
+            return {'status': 'error', 'database': result}, 500
+        db.execute("SELECT COUNT(*) FROM medicines").fetchone()
+        return {'status': 'ok', 'database': 'ok'}, 200
+    finally:
+        db.close()
+
+@app.errorhandler(Exception)
+def report_internal_error(error):
+    import traceback
+    details = traceback.format_exc()
+    data_dir = os.environ.get('AYNOVA_DATA_DIR') or os.path.dirname(os.path.abspath(__file__))
+    try:
+        os.makedirs(data_dir, exist_ok=True)
+        with open(os.path.join(data_dir, 'aynova_server_error.log'), 'a', encoding='utf-8') as log:
+            log.write(details + '\\n--- request: ' + request.path + ' ---\\n')
+    except Exception:
+        pass
+    # Local Android WebView only: expose a diagnostic message so the fault can be identified.
+    return ('AYNOVA ERP internal error\\nPath: ' + request.path + '\\n' + str(error), 500,
+            {'Content-Type': 'text/plain; charset=utf-8'})
+
 def parse_expiry_month(value):
     """Normalize medicine expiry to the last calendar day of MM/YYYY."""
     from datetime import date
