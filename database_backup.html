@@ -1,10 +1,48 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AYNOVA Database Backup</title>
-<style>body{font-family:Arial,sans-serif;background:#f4f7f2;color:#26352a;margin:0;padding:22px}main{max-width:620px;margin:25px auto;background:#fff;padding:22px;border-radius:14px;border-top:5px solid #c7a34b}h2{color:#174d35}a.button{display:block;text-align:center;background:#174d35;color:white;padding:16px;border-radius:9px;text-decoration:none;font-weight:bold;margin:22px 0}p{line-height:1.55}.warn{background:#fff6df;padding:13px;border-radius:8px}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#f4f7f2;color:#26352a;margin:0;padding:22px}main{max-width:620px;margin:25px auto;background:#fff;padding:22px;border-radius:14px;border-top:5px solid #c7a34b}h2{color:#174d35}button.button{display:block;width:100%;text-align:center;background:#174d35;color:white;padding:16px;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin:22px 0;cursor:pointer}.warn{background:#fff6df;padding:13px;border-radius:8px}#status{padding:12px;border-radius:8px;display:none;white-space:pre-wrap}</style></head>
 <body><main><h2>Database Backup</h2>
 <p>Download a verified snapshot of the current AYNOVA ERP database to your phone.</p>
-<a class="button" href="/database-backup/download">Download Database Backup</a>
+<button class="button" id="backupButton" type="button">Download Database Backup</button>
+<p id="status" role="status"></p>
 <p class="warn"><b>Important:</b> Keep the downloaded backup file in a safe place outside the app. Do not uninstall or clear app data until the backup is safely stored.</p>
-<p>This first version creates and verifies a database snapshot before downloading it. Restore/import is not enabled yet.</p>
-<a href="/">Back to Dashboard</a></main></body></html>
+<p>The app verifies the downloaded SQLite file before saving it. Restore/import is not enabled yet.</p>
+<a href="/">Back to Dashboard</a></main>
+<script>
+(function(){
+ const button=document.getElementById('backupButton');
+ const status=document.getElementById('status');
+ function message(text,ok){
+   status.style.display='block';
+   status.style.background=ok?'#e7f5e9':'#fff0ee';
+   status.style.color=ok?'#174d35':'#9b1c13';
+   status.textContent=text;
+ }
+ button.addEventListener('click',async function(){
+   button.disabled=true; button.textContent='Preparing backup…';
+   message('Connecting to the database and verifying the backup…',true);
+   try{
+     const response=await fetch('/database-backup/download',{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow'});
+     if(!response.ok) throw new Error('Server returned HTTP '+response.status+'. Please sign in again and retry.');
+     const type=(response.headers.get('content-type')||'').toLowerCase();
+     if(type.includes('text/html')||type.includes('text/plain')) throw new Error('The server returned a login or error page instead of a database file. Please sign in again and retry.');
+     const blob=await response.blob();
+     if(blob.size<16) throw new Error('The downloaded file is too small to be a database backup.');
+     const header=new Uint8Array(await blob.slice(0,16).arrayBuffer());
+     const magic='SQLite format 3\\u0000';
+     const actual=String.fromCharCode.apply(null,header);
+     if(actual!==magic) throw new Error('SQLite file verification failed. No backup was saved.');
+     const disposition=response.headers.get('content-disposition')||'';
+     const match=disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+     const filename=match?decodeURIComponent(match[1]||match[2]):'AYNOVA_ERP_database_backup.db';
+     const url=URL.createObjectURL(blob);
+     const link=document.createElement('a'); link.href=url; link.download=filename;
+     document.body.appendChild(link); link.click(); link.remove();
+     setTimeout(()=>URL.revokeObjectURL(url),30000);
+     message('Backup verified: SQLite database file ('+blob.size+' bytes). Check Downloads for the .db file.',true);
+   }catch(error){message('Backup failed: '+error.message,false);}
+   finally{button.disabled=false;button.textContent='Download Database Backup';}
+ });
+})();
+</script></body></html>
