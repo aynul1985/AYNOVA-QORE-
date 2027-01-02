@@ -30,9 +30,10 @@
      const blob=await response.blob();
      if(blob.size<16) throw new Error('The downloaded file is too small to be a database backup.');
      const header=new Uint8Array(await blob.slice(0,16).arrayBuffer());
-     const magic='SQLite format 3\\u0000';
-     const actual=String.fromCharCode.apply(null,header);
-     if(actual!==magic) throw new Error('SQLite file verification failed. No backup was saved.');
+     const prefix='SQLite format 3';
+     let valid=header.length===16 && header[15]===0;
+     for(let i=0;i<prefix.length;i++){ if(header[i]!==prefix.charCodeAt(i)) valid=false; }
+     if(!valid) throw new Error('SQLite file verification failed. No backup was saved.');
      const disposition=response.headers.get('content-disposition')||'';
      const match=disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
      const filename=match?decodeURIComponent(match[1]||match[2]):'AYNOVA_ERP_database_backup.db';
